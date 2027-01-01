@@ -1,15 +1,33 @@
 # GardePro Mobile for Home Assistant
 
-Unofficial, read-only integration for GardePro cellular trail cameras, built for the X66.
+Unofficial integration for GardePro cellular trail cameras, built and used with an X66.
+Not affiliated with GardePro; the name and logo belong to them.
 
-- Every 5 minutes it checks GardePro's cloud and saves new photos and videos to `media/gardepro/`.
-- Each camera gets a latest-photo image, a new-capture event, and battery, signal, temperature, SD and last-photo sensors.
-- **It never uses the camera's SIM data.** It only reads what the camera has already uploaded. Never add HD requests, live view or settings changes: those make the camera transmit.
+## What you get
+
+- **Every capture**: photos and videos in GardePro's cloud are saved to `media/gardepro/`.
+  Browse them under Media > GardePro by type or species, newest first.
+- **Events** for new photos, new videos and identified species, with the file path for notifications.
+- **Sensors** for battery, signal, temperature, SD card, last capture and last identified species.
+- **Plan balance**, including a warning when under 10% is left.
+- **Camera settings** such as motion sensitivity, capture type and transfer interval.
+
+## SIM data
+
+Reading captures, status and plan details every 5 minutes only contacts GardePro's cloud, so it
+doesn't use the camera's SIM data. **Changing a setting does**: it sends the camera a small message.
+HD requests and live view are deliberately left out because they use much more.
 
 ## Install
 
 Copy `custom_components/gardepro` to `/config/custom_components/`, restart Home Assistant,
 then add **GardePro Mobile** under Settings > Devices & services.
+
+## Notes
+
+- The API is undocumented and may change without warning.
+- If a photo's timestamp is later than its upload, the camera's clock is wrong. The upload time is
+  used instead, and `camera_clock_ok` is false.
 
 ## Test
 

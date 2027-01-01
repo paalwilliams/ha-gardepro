@@ -1,11 +1,17 @@
 {
   "domain": "gardepro",
   "name": "GardePro Mobile",
-  "codeowners": [],
+  "after_dependencies": [
+    "media_source"
+  ],
+  "codeowners": [
+    "@paalwilliams"
+  ],
   "config_flow": true,
-  "documentation": "https://gardepro.com/pages/gardepro-app-for-cellular-trail-cameras",
+  "documentation": "https://github.com/paalwilliams/ha-gardepro",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/paalwilliams/ha-gardepro/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

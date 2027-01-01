@@ -3,13 +3,19 @@
     "step": {
       "user": {
         "title": "Sign in to GardePro Mobile",
-        "description": "Use the same login as the GardePro Mobile app. This integration only reads photos already in GardePro's cloud; it never asks the camera to send anything.",
-        "data": {"email": "Email", "password": "Password", "country": "Country of your GardePro account"}
+        "description": "Use the same login as the GardePro Mobile app. Reading photos and status uses no SIM data. Only changing a camera setting sends the camera a small message.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "country": "Country of your GardePro account"
+        }
       },
       "reauth_confirm": {
         "title": "Sign in again",
         "description": "GardePro rejected the saved password for {email}.",
-        "data": {"password": "Password"}
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
@@ -25,17 +31,149 @@
   },
   "entity": {
     "sensor": {
-      "battery": {"name": "Battery"},
-      "signal": {"name": "Signal bars"},
-      "temperature": {"name": "Temperature"},
-      "sd_used": {"name": "SD card used"},
-      "last_photo": {"name": "Last photo received"}
+      "battery": {
+        "name": "Battery"
+      },
+      "signal": {
+        "name": "Signal bars"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "sd_used": {
+        "name": "SD card used"
+      },
+      "last_photo": {
+        "name": "Last photo received"
+      },
+      "captures": {
+        "name": "Captures saved"
+      },
+      "last_species": {
+        "name": "Last identified"
+      },
+      "photos_left": {
+        "name": "Plan photos left"
+      },
+      "video_left": {
+        "name": "Plan video left"
+      },
+      "extra_photos_left": {
+        "name": "Additional photos left"
+      },
+      "hd_photos_left": {
+        "name": "HD photos left"
+      },
+      "hd_video_left": {
+        "name": "HD video left"
+      },
+      "live_left": {
+        "name": "Live view left"
+      },
+      "plan_ends": {
+        "name": "Plan period ends"
+      },
+      "last_message": {
+        "name": "Last message"
+      },
+      "favorites": {
+        "name": "Favorite folders"
+      },
+      "shared_with": {
+        "name": "People with shared access"
+      }
     },
-    "image": {"latest_photo": {"name": "Latest photo"}},
+    "image": {
+      "latest_photo": {
+        "name": "Latest photo"
+      }
+    },
     "event": {
       "capture": {
         "name": "New capture",
-        "state_attributes": {"event_type": {"state": {"new_photo": "New photo", "new_video": "New video"}}}
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "new_photo": "New photo",
+              "new_video": "New video",
+              "identified": "Species identified"
+            }
+          }
+        }
+      }
+    },
+    "binary_sensor": {
+      "plan_low": {
+        "name": "Plan running low"
+      },
+      "settings_waiting": {
+        "name": "Settings waiting for camera"
+      }
+    },
+    "select": {
+      "media_type": {
+        "name": "Capture type"
+      },
+      "photo_quality": {
+        "name": "Photo quality"
+      },
+      "photo_burst": {
+        "name": "Photos per trigger"
+      },
+      "video_quality": {
+        "name": "Video quality"
+      },
+      "video_length": {
+        "name": "Video length"
+      },
+      "video_length_night": {
+        "name": "Video length at night"
+      },
+      "detection_delay": {
+        "name": "Delay between triggers"
+      },
+      "motion_sensitivity": {
+        "name": "Motion sensitivity"
+      },
+      "transfer_interval": {
+        "name": "Transfer interval"
+      },
+      "max_transfer_time": {
+        "name": "Maximum transfer time"
+      },
+      "preview_quality": {
+        "name": "Preview quality"
+      }
+    },
+    "switch": {
+      "cellular_instant": {
+        "name": "Cellular Instant (uses more data)"
+      },
+      "transfer_each_capture": {
+        "name": "Transfer on each capture (uses more data)"
+      },
+      "video_sound": {
+        "name": "Video sound"
+      },
+      "side_motion": {
+        "name": "Side motion sensors"
+      },
+      "loop_recording": {
+        "name": "Loop recording"
+      },
+      "info_strip": {
+        "name": "Info strip"
+      }
+    },
+    "time": {
+      "transfer_start": {
+        "name": "Transfer start time"
+      },
+      "operating_start": {
+        "name": "Operating hours start"
+      },
+      "operating_end": {
+        "name": "Operating hours end"
       }
     }
   }

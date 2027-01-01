@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -12,12 +13,15 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
-from .coordinator import CameraState, GardeProConfigEntry, GardeProCoordinator
-from .entity import GardeProEntity, add_for_each_camera
+from .coordinator import Account, CameraState, GardeProConfigEntry, GardeProCoordinator
+from .entity import GardeProAccountEntity, GardeProEntity, add_for_each_camera
+
+MESSAGE_UPLOAD = 2002
 
 
 def _number(camera: CameraState, key: str) -> float | None:
@@ -35,6 +39,109 @@ def _battery(camera: CameraState) -> float | None:
 def _sd_used(camera: CameraState) -> float | None:
     used, total = _number(camera, "sdUsed"), _number(camera, "sdTotal")
     return round(used / total * 100, 1) if used is not None and total else None
+
+
+def _total(account: Account, key: str) -> int | None:
+    values = [p[key] for p in account.plans if isinstance(p.get(key), int)]
+    return sum(values) if values else None
+
+
+def _plan_end(account: Account) -> datetime | None:
+    ends = [p["validityEnd"] for p in account.plans if p.get("validityEnd")]
+    return dt_util.utc_from_timestamp(max(ends) / 1000) if ends else None
+
+
+def _message_text(message: dict[str, Any]) -> str:
+    content = str(message.get("content") or "")
+    if message.get("type") == MESSAGE_UPLOAD or "/thumb" in content:
+        return (
+            "New video uploaded"
+            if content.lower().endswith((".mp4", ".mov"))
+            else ("New photo uploaded")
+        )
+    return (content or f"Message type {message.get('type')}")[:255]
+
+
+@dataclass(frozen=True, kw_only=True)
+class GardeProAccountDescription(SensorEntityDescription):
+    """Describes an account sensor."""
+
+    value_fn: Callable[[Account], int | str | datetime | None]
+    attrs_fn: Callable[[Account], dict[str, Any]] | None = None
+
+
+ACCOUNT_SENSORS = (
+    GardeProAccountDescription(
+        key="photos_left",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: _total(a, "photoNum"),
+        attrs_fn=lambda a: {"plan_total": _total(a, "photoNumTotal")},
+    ),
+    GardeProAccountDescription(
+        key="video_left",
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: _total(a, "liteVideoNum"),
+        attrs_fn=lambda a: {"plan_total": _total(a, "liteVideoNumTotal")},
+    ),
+    GardeProAccountDescription(
+        key="extra_photos_left",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: a.addons.get("thumbnail"),
+    ),
+    GardeProAccountDescription(
+        key="hd_photos_left",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: a.addons.get("hdPhotoNum"),
+    ),
+    GardeProAccountDescription(
+        key="hd_video_left",
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: a.addons.get("hdVideoNum"),
+    ),
+    GardeProAccountDescription(
+        key="live_left",
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda a: a.addons.get("liveDuration"),
+    ),
+    GardeProAccountDescription(
+        key="plan_ends",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_plan_end,
+        attrs_fn=lambda a: {
+            "plan": ", ".join(str(p.get("pricingTitle")) for p in a.plans),
+            "trial": any(p.get("trialPeriod") for p in a.plans),
+            "renews_automatically": any(
+                (p.get("subscription") or {}).get("autoRenewal") for p in a.plans
+            ),
+        },
+    ),
+    GardeProAccountDescription(
+        key="last_message",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda a: _message_text(a.messages[0]) if a.messages else None,
+        attrs_fn=lambda a: {
+            "recent": [
+                {"time": f"{m.get('createTime')} UTC", "message": _message_text(m)}
+                for m in a.messages[:10]
+            ]
+        },
+    ),
+    GardeProAccountDescription(
+        key="favorites",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda a: a.favorites,
+    ),
+    GardeProAccountDescription(
+        key="shared_with",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        value_fn=lambda a: a.shared_with,
+    ),
+)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -78,7 +185,12 @@ SENSORS = (
     GardeProSensorDescription(
         key="last_photo",
         device_class=SensorDeviceClass.TIMESTAMP,
-        value_fn=lambda camera: camera.latest.uploaded if camera.latest else None,
+        value_fn=lambda camera: camera.latest.uploaded_at if camera.latest else None,
+    ),
+    GardeProSensorDescription(
+        key="captures",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda camera: len(camera.captures),
     ),
 )
 
@@ -92,8 +204,12 @@ async def async_setup_entry(
     add_for_each_camera(
         entry,
         async_add_entities,
-        lambda sim_id: [GardeProSensor(entry.runtime_data, sim_id, d) for d in SENSORS],
+        lambda sim_id: [
+            *(GardeProSensor(entry.runtime_data, sim_id, d) for d in SENSORS),
+            GardeProSpeciesSensor(entry.runtime_data, sim_id, "last_species"),
+        ],
     )
+    async_add_entities(GardeProAccountSensor(entry.runtime_data, d) for d in ACCOUNT_SENSORS)
 
 
 class GardeProSensor(GardeProEntity, SensorEntity):
@@ -112,3 +228,45 @@ class GardeProSensor(GardeProEntity, SensorEntity):
     def native_value(self) -> float | datetime | None:
         """Return the sensor value."""
         return self.entity_description.value_fn(self.camera) if self.camera else None
+
+
+class GardeProSpeciesSensor(GardeProEntity, SensorEntity):
+    """What was last identified in a capture."""
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the species names."""
+        if not self.camera or not (capture := self.camera.latest_identified):
+            return None
+        return ", ".join(self.coordinator.species(capture))[:255]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return details of that capture."""
+        if not self.camera or not (capture := self.camera.latest_identified):
+            return None
+        return self.coordinator.describe(capture)
+
+
+class GardeProAccountSensor(GardeProAccountEntity, SensorEntity):
+    """An account sensor."""
+
+    entity_description: GardeProAccountDescription
+
+    def __init__(
+        self, coordinator: GardeProCoordinator, description: GardeProAccountDescription
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> int | str | datetime | None:
+        """Return the sensor value."""
+        return self.entity_description.value_fn(self.coordinator.account)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return extra details."""
+        fn = self.entity_description.attrs_fn
+        return fn(self.coordinator.account) if fn else None

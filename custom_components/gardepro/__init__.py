@@ -1,4 +1,4 @@
-"""GardePro cellular trail cameras (read-only, cloud polling)."""
+"""GardePro cellular trail cameras."""
 
 from __future__ import annotations
 
@@ -11,7 +11,15 @@ from .api import GardeProClient
 from .const import CONF_BASE_URL, CONF_USER_ID, DOMAIN
 from .coordinator import GardeProConfigEntry, GardeProCoordinator
 
-PLATFORMS = [Platform.EVENT, Platform.IMAGE, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.EVENT,
+    Platform.IMAGE,
+    Platform.SELECT,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.TIME,
+]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GardeProConfigEntry) -> bool:

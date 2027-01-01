@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from typing import Any
 
+from homeassistant.const import EntityCategory
 from homeassistant.core import callback
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -31,7 +33,7 @@ class GardeProEntity(CoordinatorEntity[GardeProCoordinator]):
             manufacturer="GardePro",
             model=device.get("model"),
             name=device.get("name") or f"GardePro {sim_id}",
-            sw_version=device.get("firmwareVersion"),
+            sw_version=str(device.get("version") or "").split("\n")[0] or None,
         )
 
     @property
@@ -43,6 +45,36 @@ class GardeProEntity(CoordinatorEntity[GardeProCoordinator]):
     def available(self) -> bool:
         """Return whether the camera is still on the account."""
         return super().available and self.camera is not None
+
+
+class GardeProSettingEntity(GardeProEntity):
+    """Base for camera settings. Changing one sends the camera a small message."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def settings(self) -> dict[str, Any]:
+        """Return current settings, including ones waiting for the camera."""
+        return self.camera.settings if self.camera else {}
+
+
+class GardeProAccountEntity(CoordinatorEntity[GardeProCoordinator]):
+    """Base entity for the account."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: GardeProCoordinator, key: str) -> None:
+        """Initialize the entity."""
+        super().__init__(coordinator)
+        user_id = coordinator.client.user_id
+        self._attr_translation_key = key
+        self._attr_unique_id = f"account_{user_id}_{key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"account_{user_id}")},
+            manufacturer="GardePro",
+            name="GardePro account",
+            entry_type=DeviceEntryType.SERVICE,
+        )
 
 
 @callback
