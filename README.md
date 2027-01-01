@@ -42,3 +42,13 @@ entity: sensor.YOUR_CAMERA_captures_saved
 ## Test
 
     uv run --no-project --python 3.14 --with pytest-homeassistant-custom-component --with botocore --with habluetooth==7.1.2 python -m pytest -q
+
+## License
+
+Copyright (C) 2026 paalwilliams
+
+This program is free software, licensed under the
+[GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`).
+
+The GardePro logo in `custom_components/gardepro/brand` is not covered by this license and belongs
+to its owner.
