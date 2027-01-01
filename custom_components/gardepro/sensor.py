@@ -18,7 +18,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .coordinator import Account, CameraState, GardeProConfigEntry, GardeProCoordinator
+from .coordinator import (
+    UNLIMITED_LEVEL,
+    Account,
+    CameraState,
+    GardeProConfigEntry,
+    GardeProCoordinator,
+    plan_balance,
+)
 from .entity import GardeProAccountEntity, GardeProEntity, add_for_each_camera
 
 MESSAGE_UPLOAD = 2002
@@ -44,6 +51,25 @@ def _sd_used(camera: CameraState) -> float | None:
 def _total(account: Account, key: str) -> int | None:
     values = [p[key] for p in account.plans if isinstance(p.get(key), int)]
     return sum(values) if values else None
+
+
+def _unlimited(account: Account) -> bool:
+    return any(p.get("pricingLevel") == UNLIMITED_LEVEL for p in account.plans)
+
+
+def _left(account: Account, index: int) -> int | None:
+    if _unlimited(account):
+        return None
+    balances = [b for p in account.plans if (b := plan_balance(p))]
+    return sum(b[index] for b in balances) if balances else None
+
+
+def _plan_attrs(account: Account, total: str) -> dict[str, Any]:
+    return {
+        "plan_total": _total(account, total),
+        "unlimited": _unlimited(account),
+        "note": "Photos and video share one balance: 1 photo = 10 seconds of video.",
+    }
 
 
 def _plan_end(account: Account) -> datetime | None:
@@ -74,15 +100,15 @@ ACCOUNT_SENSORS = (
     GardeProAccountDescription(
         key="photos_left",
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda a: _total(a, "photoNum"),
-        attrs_fn=lambda a: {"plan_total": _total(a, "photoNumTotal")},
+        value_fn=lambda a: _left(a, 0),
+        attrs_fn=lambda a: _plan_attrs(a, "photoNumTotal"),
     ),
     GardeProAccountDescription(
         key="video_left",
         native_unit_of_measurement=UnitOfTime.SECONDS,
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda a: _total(a, "liteVideoNum"),
-        attrs_fn=lambda a: {"plan_total": _total(a, "liteVideoNumTotal")},
+        value_fn=lambda a: _left(a, 1),
+        attrs_fn=lambda a: _plan_attrs(a, "liteVideoNumTotal"),
     ),
     GardeProAccountDescription(
         key="extra_photos_left",

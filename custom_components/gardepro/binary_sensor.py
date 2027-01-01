@@ -9,7 +9,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import GardeProConfigEntry
+from .coordinator import GardeProConfigEntry, plan_balance
 from .entity import GardeProAccountEntity, GardeProEntity, add_for_each_camera
 
 LOW_FRACTION = 0.1
@@ -30,7 +30,7 @@ async def async_setup_entry(
 
 
 class GardeProPlanLow(GardeProAccountEntity, BinarySensorEntity):
-    """On when under 10% of the plan's photos or video is left."""
+    """On when under 10% of the plan's shared balance is left."""
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
 
@@ -38,13 +38,9 @@ class GardeProPlanLow(GardeProAccountEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Return whether the plan is running low."""
         shares = [
-            plan[left] / plan[total]
+            balance[0] / plan["photoNumTotal"]
             for plan in self.coordinator.account.plans
-            for left, total in (
-                ("photoNum", "photoNumTotal"),
-                ("liteVideoNum", "liteVideoNumTotal"),
-            )
-            if isinstance(plan.get(left), int) and (plan.get(total) or 0) > 0
+            if (balance := plan_balance(plan)) and plan["photoNumTotal"]
         ]
         return min(shares) < LOW_FRACTION if shares else None
 

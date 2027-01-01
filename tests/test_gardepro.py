@@ -11,6 +11,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
+from custom_components.gardepro.coordinator import plan_balance
 from custom_components.gardepro.s3 import S3Credentials, presign_get
 from homeassistant.components.media_source import async_browse_media, async_resolve_media
 from homeassistant.config_entries import ConfigEntryState
@@ -284,7 +285,7 @@ async def test_browse_all_captures(hass, cloud):
 
 async def test_plan(hass, cloud):
     entry = await setup(hass)
-    assert hass.states.get("sensor.gardepro_account_plan_photos_left").state == "500"
+    assert hass.states.get("sensor.gardepro_account_plan_photos_left").state == "489"
     assert hass.states.get("sensor.gardepro_account_plan_video_left").state == "4890"
     assert hass.states.get("sensor.gardepro_account_live_view_left").state == "601"
     assert hass.states.get("sensor.gardepro_account_last_message").state == "New photo uploaded"
@@ -333,6 +334,21 @@ async def test_upgrade_from_first_version(hass, hass_storage, cloud):
     await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get("sensor.back_gate_captures_saved").state == "1"
     assert hass.states.get("event.back_gate_new_capture").state == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("photo", "video", "level", "expected"),
+    [
+        (500, 4890, 1, (489, 4890)),  # a real account: the app shows 489
+        (494, 5000, 1, (494, 4940)),
+        (500, 4999, 1, (499, 4999)),
+        (10, 50, 1, (0, 0)),
+        (500, 5000, 100, None),
+    ],
+)
+def test_shared_plan_balance(photo, video, level, expected):
+    plan = {"photoNum": photo, "photoNumTotal": 500, "liteVideoNum": video, "liteVideoNumTotal": 5000, "pricingLevel": level}
+    assert plan_balance(plan) == expected
 
 
 @pytest.mark.parametrize(

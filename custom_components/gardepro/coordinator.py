@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 import json
 import logging
+import math
 from pathlib import Path
 import re
 from typing import Any
@@ -106,6 +107,29 @@ class CameraState:
         """Return the newest capture with a species."""
         found = [c for c in self.captures.values() if c.species]
         return max(found, key=lambda c: c.order, default=None)
+
+
+UNLIMITED_LEVEL = 100
+VIDEO_SECONDS_PER_PHOTO = 10
+
+
+def plan_balance(plan: dict[str, Any]) -> tuple[int, int] | None:
+    """Return photos or video seconds left, or None if unlimited or unknown.
+
+    Both come out of one shared balance where a photo costs as much as 10 seconds
+    of video, so each raw number has to be reduced by what the other one used.
+    This matches what GardePro's app and portal show.
+    """
+    if plan.get("pricingLevel") == UNLIMITED_LEVEL:
+        return None
+    try:
+        photos, photos_total = int(plan["photoNum"]), int(plan["photoNumTotal"])
+        video, video_total = int(plan["liteVideoNum"]), int(plan["liteVideoNumTotal"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    photos_left = photos - math.ceil((video_total - video) / VIDEO_SECONDS_PER_PHOTO)
+    video_left = video - VIDEO_SECONDS_PER_PHOTO * (photos_total - photos)
+    return max(0, photos_left), max(0, video_left)
 
 
 @dataclass
