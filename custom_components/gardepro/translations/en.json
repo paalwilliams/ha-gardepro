@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to GardePro Mobile",
+        "description": "Use the same login as the GardePro Mobile app. This integration only reads photos already in GardePro's cloud; it never asks the camera to send anything.",
+        "data": {"email": "Email", "password": "Password", "country": "Country of your GardePro account"}
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "GardePro rejected the saved password for {email}.",
+        "data": {"password": "Password"}
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not sign in to GardePro. Try again later.",
+      "invalid_auth": "Wrong email or password.",
+      "unsupported_country": "GardePro doesn't support this country."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Signed in again.",
+      "unique_id_mismatch": "That login belongs to a different account."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {"name": "Battery"},
+      "signal": {"name": "Signal bars"},
+      "temperature": {"name": "Temperature"},
+      "sd_used": {"name": "SD card used"},
+      "last_photo": {"name": "Last photo received"}
+    },
+    "image": {"latest_photo": {"name": "Latest photo"}},
+    "event": {
+      "capture": {
+        "name": "New capture",
+        "state_attributes": {"event_type": {"state": {"new_photo": "New photo", "new_video": "New video"}}}
+      }
+    }
+  }
+}
