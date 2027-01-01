@@ -23,6 +23,16 @@ HD requests and live view are deliberately left out because they use much more.
 Copy `custom_components/gardepro` to `/config/custom_components/`, restart Home Assistant,
 then add **GardePro Mobile** under Settings > Devices & services.
 
+### Dashboard gallery (optional)
+
+Copy `www/gardepro-captures-card.js` to `/config/www/`, add `/local/gardepro-captures-card.js`
+as a JavaScript module under Settings > Dashboards > Resources, then add:
+
+```yaml
+type: custom:gardepro-captures-card
+entity: sensor.YOUR_CAMERA_captures_saved
+```
+
 ## Notes
 
 - The API is undocumented and may change without warning.
