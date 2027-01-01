@@ -20,12 +20,20 @@ HD requests and live view are deliberately left out because they use much more.
 
 ## Install
 
-### HACS
+### HACS (recommended)
 
-Needs Home Assistant 2026.12 or newer. In HACS, open the menu > **Custom repositories**, add
-`https://github.com/paalwilliams/ha-gardepro` with type **Integration**, then download
-**GardePro Mobile**. Restart Home Assistant and add **GardePro Mobile** under
-Settings > Devices & services.
+Needs [HACS](https://hacs.xyz) and Home Assistant 2026.12 or newer.
+
+[![Open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=paalwilliams&repository=ha-gardepro&category=integration)
+
+1. Use the button above, or in HACS open the three-dot menu > **Custom repositories**, add
+   `https://github.com/paalwilliams/ha-gardepro` and choose the type **Integration**.
+2. Open **GardePro Mobile** in HACS and select **Download**.
+3. Restart Home Assistant.
+4. Go to Settings > Devices & services > **Add integration**, choose **GardePro Mobile** and sign in
+   with your GardePro account.
+
+HACS shows new versions as updates. Restart Home Assistant after each one.
 
 ### Manual
 
