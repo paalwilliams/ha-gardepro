@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import mimetypes
 from datetime import datetime
+import mimetypes
 from typing import Any
 
 from homeassistant.components.image import ImageEntity

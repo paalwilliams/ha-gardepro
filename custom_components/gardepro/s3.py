@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime
+import hashlib
+import hmac
 from urllib.parse import quote
 from xml.etree import ElementTree
 

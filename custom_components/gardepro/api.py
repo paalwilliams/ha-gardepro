@@ -9,10 +9,10 @@ Do not add HD original requests (/v2/device/gallery/original), live view
 
 from __future__ import annotations
 
-import json as jsonlib
-import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+import json as jsonlib
+import re
 from typing import Any
 
 import aiohttp
