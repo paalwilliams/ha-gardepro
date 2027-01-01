@@ -20,6 +20,15 @@ HD requests and live view are deliberately left out because they use much more.
 
 ## Install
 
+### HACS
+
+Needs Home Assistant 2026.12 or newer. In HACS, open the menu > **Custom repositories**, add
+`https://github.com/paalwilliams/ha-gardepro` with type **Integration**, then download
+**GardePro Mobile**. Restart Home Assistant and add **GardePro Mobile** under
+Settings > Devices & services.
+
+### Manual
+
 Copy `custom_components/gardepro` to `/config/custom_components/`, restart Home Assistant,
 then add **GardePro Mobile** under Settings > Devices & services.
 
@@ -32,6 +41,26 @@ as a JavaScript module under Settings > Dashboards > Resources, then add:
 type: custom:gardepro-captures-card
 entity: sensor.YOUR_CAMERA_captures_saved
 ```
+
+### Dashboard settings card (optional)
+
+A tile that opens all the camera's settings in a dialog. Copy `www/trail-camera-settings-card.js`
+to `/config/www/`, add `/local/trail-camera-settings-card.js` as a JavaScript module, then add:
+
+```yaml
+type: custom:trail-camera-settings-card
+title: Camera settings
+entities:
+  - entity: select.YOUR_CAMERA_capture_type
+    name: Capture type
+    icon: mdi:camera
+    group: Capture
+  - entity: switch.YOUR_CAMERA_video_sound
+    name: Video sound
+    group: Recording
+```
+
+HACS installs only the integration, so copy the cards by hand.
 
 ## Notes
 
